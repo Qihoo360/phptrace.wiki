@@ -1,16 +1,25 @@
 1. phptrace支持哪些PHP版本?
  * 目前已测试支持php5.2.5–php5.5，其他版本后续增加支持;
+
 2. 没有make intsall, make没有编译PHP扩展？
   * 目前phptrace/Makefile只编译cmdtool(命令行工具)，没有编译PHP扩展, cmdtool暂不支持make install；
-  * 编译扩展需要在phpext/ 目录下:
-    `phpize`
-    `./configure --with-php-config=/path/to/php-config`
-    `make`
+  * 编译扩展需要在phpext/ 目录下
+    ```
+    phpize
 
+    ./configure --with-php-config=/path/to/php-config
+
+    make
+    ```
 3. phptrace工具提示 Sorry, tool internal error(1) ?
   * 请确认phptrace的PHP扩展已经成功安装，并且在配置文件php.ini中配置
-    `[phptrace] `
-    `extension=phptrace.so `
-    `phptrace.enabled = 1`
+    ```
+    [phptrace] 
+
+    extension=phptrace.so 
+
+    phptrace.enabled = 1
+    ```
+
 4. 启用phptrace的扩展后，对性能有什么影响?
    * 对性能影响非常微小，完全可以线上使用, 可以参考我们后续的性能测试报告；
