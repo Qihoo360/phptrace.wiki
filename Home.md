@@ -49,7 +49,12 @@ script_filename = /home/renyongquan/opt/nginx//webapp/block.php
 trace功能依赖于我们实现的PHP模块，模块作为后端实时获取PHP调用信息，前端程序phptrace则解析并打印调用信息，因此，
 在使用这个功能之前需要先安装phptrace扩展。
 
-安装扩展后，重启fpm，并打开trace
+安装扩展后，重启fpm，并打开trace，在php.ini添加配置如下
+```
+[phptrace] 
+extension=phptrace.so 
+phptrace.enabled = 1
+```
 ```
 $ phptrace -p 3130
 ```
