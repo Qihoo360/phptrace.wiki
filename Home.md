@@ -1,4 +1,4 @@
-# phptrace 介绍及试用指南
+# phptrace 介绍及使用指南
 
 ## 介绍
 phptrace 是一个追踪（trace）PHP执行流程的工具，你如果用过strace的话，则可能很容易想到phptrace到底实现了什么样的功能。
