@@ -1,5 +1,5 @@
 * `phptrace`支持哪些PHP版本?
- * 目前已测试支持 `php-5.2.5` – `php-5.5`，其他版本后续增加支持;
+ * 目前已测试支持 `php-5.2.5` – `php-5.6` 所有最新版本， 不包括`phpng`;
 
 * 没有make install, make没有编译PHP扩展？
   * 目前phptrace/Makefile只编译cmdtool(命令行工具)，没有编译PHP扩展, cmdtool暂不支持make install；
