@@ -12,6 +12,7 @@
     make
     ```
 * phptrace工具提示 Sorry, tool internal error(1) ?
+  * 目前master版本会出现这一错误提示，新的版本已经删除这一提示；
   * 请确认phptrace的PHP扩展已经成功安装，并且在配置文件php.ini中配置
     ```
     [phptrace] 
