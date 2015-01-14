@@ -31,7 +31,7 @@ phptrace命令和扩展通过共享内存通信，共享内存根据功能及传
 以及phptrace工具跟扩展间的心跳，都是通过控制部分的共享内存来传递。扩展抓取的PHP调用信息则
 写到数据部分，供phptrace命令读取。如下图所示：
 
-[[phptrace_internal.png]]
+[[phptrace_arch.png]]
 
 ### 共享内存
 共享内存基于mmap实现，控制部分默认对应/tmp/phptrace.ctrl文件，扩展首次启用后创建，并且创建
