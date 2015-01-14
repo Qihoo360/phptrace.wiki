@@ -14,8 +14,8 @@ phptrace致力于实时追踪PHP函数调用，并像strace一样简单易用。
 调用完全由虚拟机实现，并不是传统的C调用模型。
 
 为了解决如何从PHP虚拟机中获取调用信息的难题，我们决定引入PHP扩展，由扩展hook PHP虚拟机，
-PHP虚拟机在每次执行一个PHP函数或扩展函数时，调用zend_execute_*等系列函数，phptrace通过
-hook zend_execute_*系列函数，这样虚拟机在调用PHP函数或扩展函数时，先进入我们的phptrace
+PHP虚拟机在每次执行一个PHP函数或扩展函数时，调用`zend_execute_*`等系列函数，phptrace通过
+hook `zend_execute_*`系列函数，这样虚拟机在调用PHP函数或扩展函数时，先进入我们的phptrace
 hook函数，phptrace获取到调用信息后，调用PHP虚拟机真正的执行函数，并在PHP真正执行函数退出后，
 获取调用结果：返回值，调用耗时。
 
