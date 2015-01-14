@@ -108,7 +108,7 @@ PHP虚拟机的很多状态都保存在zend_execute_data类型的全局变量里
 
 除了PHP调用信息， 我们还需要PHP函数的返回信息，主要包括函数返回值和函数调用耗时。耗时的获取
 比较简单， 就是调用前后两个时间的差，返回值的获取稍微麻烦一些：
-1. 在函数调用前， 注册变量地址到全局变量`return_value_ptr_ptr`，这里需要注意，如果别人已经
+* 在函数调用前， 注册变量地址到全局变量`return_value_ptr_ptr`，这里需要注意，如果别人已经
 注册过这个地址，则我们就不需要注册了
 ```c
 void phptrace_register_return_value(zval **return_value TSRMLS_DC)
@@ -118,7 +118,7 @@ void phptrace_register_return_value(zval **return_value TSRMLS_DC)
     }
 } 
 ```
-2. 函数调用后，PHP会将函数返回值写到`*EG(return_value_ptr_ptr)`:
+* 函数调用后，PHP会将函数返回值写到`*EG(return_value_ptr_ptr)`:
 ```c
 void phptrace_get_execute_return_value(phptrace_file_record_t *record, zval *return_value TSRMLS_DC)
 {   
