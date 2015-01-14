@@ -184,5 +184,14 @@ static address_info_t address_templates[] = {
 ```
 最终我们实现了不依赖扩展，无调试信息打印PHP函数stack的功能！
 
-未来，我们仍然可能基于扩展，实现信息更为丰富的stack功能，也会尝试解析PHP段错误后的core文件，来
+## 后续发展
+无锁的mmap文件，无法协调phptrace命令和扩展间的读写同步，如果执行trace时，PHP可也接受堵塞，我们可能
+会引入锁，或直接用unix domain socket进行tracelog的传输。
+
+另外，我们也有计划推出libphptrace，以避免用户自己解析tracelog，最大限度的让大家可以自由使用phptrace
+的数据。
+
+phptrace命令也会增加filter功能， 可根据函数，文件，调用层级等进行过滤，是用户可以直接获取到想要的信息。
+
+我们仍然可能会基于扩展，实现信息更为丰富的stack功能，也会尝试解析PHP段错误后的core文件，来
 打印PHP段错误时的PHP函数调用栈来帮助分析crash的问题。
