@@ -1,30 +1,21 @@
 # phptrace 实现原理
 
 ## 总体介绍
-phptrace致力于实时追踪PHP函数调用，并像strace一样简单易用。xdebug虽有`trace`功能，
-但其输出的结果却不能实时打印出来，另外xdebug挂钩了很多opcode，导致在不启用`trace`
-功能时，仍然有大量性能消耗，无法达到我们线上随时`trace`问题的要求。
+PHPTrace致力于打造一款实时跟踪PHP函数调用，获取PHP函数调用栈信息以及PHP解释器状态的工具，这个PHP工具应该像系统工具strace/pstack一样强大易用。要设计完成这款工具，需要解决三方面的问题：
 
-我们期望phptrace能像strace一样，通过参数`-p`指定进程`PID`后，PHP函数执行流程就源源不断
-的输出到终端或文件，但这里有一个难点：一个外部命令phptrace如何获取到PHP进程中内存
-的内容？`strace`可以通过系统调用ptrace使被trace的进程每次进入或退出系统调用时暂停，
-这样strace通过ptrace(PTRACE_PEEK*)获取此时进程内存的内容，从而获取到系统调用的参数
-等内容。然而我们却没有一种机制使得PHP虚拟机在执行或退出一个PHP函数时暂停，就算可以
-暂停，我们也无法简单的通过ptrace从PHP虚拟机中抓取到PHP函数的调用信息；这是因为PHP的
-调用完全由虚拟机实现，并不是传统的C调用模型。
+1. 外部命令如何获取PHP进程内部的相关信息。
+strace可以通过系统调用ptrace，使被trace的进程每次进入或退出系统调用时暂停， 这样strace通过`ptrace(PTRACE_PEEK*)`获取此时进程内存的内容，从而获取到系统调用的名称、参数、返回值、调用时间等内容。然而我们却没有一种机制使得PHP虚拟机在执行或退出一个PHP函数时暂停，就算可以暂停，我们也无法简单的通过ptrace从PHP虚拟机中抓取到PHP函数的调用信息。这是因为PHP是动态语言，完全通过脚本语言的解释器来执行PHP代码，并不是传统的C调用模型。
+为了解决如何从PHP虚拟机中获取调用信息的难题，我们决定引入PHP扩展，由扩展hook PHP虚拟机， PHP虚拟机在每次执行一个PHP函数或扩展函数时，调用`zend_execute_*`等系列函数，phptrace通过 hook `zend_execute_*`系列函数，这样虚拟机在调用PHP函数或扩展函数时，先进入我们的phptrace hook函数，phptrace获取到调用信息后，调用PHP虚拟机真正的执行函数，并在PHP真正执行函数退出后， 获取调用结果：返回值，调用耗时。
 
-为了解决如何从PHP虚拟机中获取调用信息的难题，我们决定引入PHP扩展，由扩展hook PHP虚拟机，
-PHP虚拟机在每次执行一个PHP函数或扩展函数时，调用`zend_execute_*`等系列函数，phptrace通过
-hook `zend_execute_*`系列函数，这样虚拟机在调用PHP函数或扩展函数时，先进入我们的phptrace
-hook函数，phptrace获取到调用信息后，调用PHP虚拟机真正的执行函数，并在PHP真正执行函数退出后，
-获取调用结果：返回值，调用耗时。
+2. 能够实时开启和关闭。
+为了定位线上正在运行中的PHP出现的问题，开启trace或stack的功能不能依赖于修改配置文件和写PHP代码，应该能够想strace和pstack那样给一个进程的ID，实时开启或者关闭。
+我们形成了phptrace命令跟phptrace扩展共同协作的设计，由命令通知扩展开始trace，扩展收到 通知后才开始真正的抓取PHP调用信息，抓取的信息不断写到共享内存，phptrace工具不断读取共享内存， 从而实现phptrace随时随地实时输出trace结果的目的。
 
-最终，我们形成了phptrace命令跟phptrace扩展共同协作的设计，由命令通知扩展开始trace，扩展收到
-通知后才开始真正的抓取PHP调用信息，抓取的信息不断写到共享内存，phptrace工具不断读取共享内存，
-从而实现phptrace随时随地实时输出trace结果的目的。并且，在phptrace命令通知扩展执行trace之前，
-扩展并不会抓取任何信息，仅仅判断trace开关的状态，然后调用了原PHP虚拟机的zend_execute_*函数，
-基本不会增加任何开销。
+3. 开启一个进程的trace或stack功能，不影响其它的进程。
+开启一个进程的trace或这stack功能，必然会降低该进程执行PHP脚本的性能，strace也是如此。但是其它没有开启该功能的进程应该不受影响。
+在phptrace命令通知扩展执行trace之前， 扩展并不会抓取任何信息，仅仅判断trace开关的状态，然后调用了原PHP虚拟机的zend_execute_*函数， 基本不会增加任何开销。
 
+因为解决了以上三个问题，PHPTrace可以帮助排查线上线下的各种PHP问题。Xdebug虽有trace功能， 但其输出的结果却不能实时开启并打印出来；另外Xdebug挂钩了很多opcode，导致在不启用trace功能时，仍然有大量性能消耗。因此无法达到线上随时trace问题的要求。
 ## 具体设计
 phptrace命令和扩展通过共享内存通信，共享内存根据功能及传输数据的不同，分为两种：控制部分和
 数据部分。控制部分负责传递“控制”消息，比如phptrace命令通知扩展“开始trace”，“结束trace”等命令
