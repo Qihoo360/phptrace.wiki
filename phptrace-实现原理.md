@@ -25,7 +25,11 @@ PHPTrace从设计上分为三大部分： 命令行工具、扩展以及通信�
 通信共享内存按照作用分为两种类型：控制共享内存和数据共享内存，两者都是基于mmap来实现的。控制部分负责传递“控制”消息，比如命令行工具通知扩展“开始trace”、“结束trace”，跟扩展间保持心跳，都是通过控制共享内存来传递。扩展抓取的PHP信息（如函数调用等）则写到数据共享内存，供命令行工具读取。
 
 #### 控制部分
-控制共享内存部分默认对应/tmp/phptrace.ctrl文件，目前大小是固定的，扩展首次启用后创建该文件，创建后不会删除。该文件的每个字节存储一个进程的控制信息，在Linux内核中，由于PID的Hard Limit最大为4*1024*1024，所以该文件的大小为4M。举例来说，该文件的第1235个字节存储的是PID为1234的PHP进程的控制信息（从0开始计算）。虽然4M的空间有些浪费，真实环境中可能没有这么多进程，但是如果引入动态调整/tmp/phptrace.ctrl文件大小机制，会产生很多逻辑上的问题，增加编程的复杂程度。使用/tmp/phptrace.ctrl文件可以用来控制整个系统的所有PHP进程。
+控制共享内存部分默认对应/tmp/phptrace.ctrl文件，目前大小是固定的，扩展首次启用后创建该文件，创建后不会删除。
+
+该文件的每个字节存储一个进程的控制信息，在Linux内核中，由于PID的Hard Limit最大为4*1024*1024，所以该文件的大小为4M。举例来说，该文件的第1235个字节存储的是PID为1234的PHP进程的控制信息（从0开始计算）。
+
+虽然4M的空间有些浪费，真实环境中可能没有这么多进程，但是如果引入动态调整/tmp/phptrace.ctrl文件大小机制，会产生很多逻辑上的问题，增加编程的复杂程度。使用/tmp/phptrace.ctrl文件可以用来控制整个系统的所有PHP进程。
 
 phptrace.ctrl中每个字节对应一个PID， 每个字节不同bit的的状态代表着不同的控制指令：
 * 最低位，为1代表trace开启， 为0代表trace停止，扩展根据该bit来开启和关闭trace操作；
@@ -35,26 +39,21 @@ phptrace.ctrl中每个字节对应一个PID， 每个字节不同bit的的状态
 
 #### 数据部分
 数据部分每一个开启trace的进程对应一个文件，该文件叫做tracelog，文件名为/tmp/phptrace.trace.<PID>，当命令行工具开启trace时生成该文件，用于保存扩展获取到的PHP调用信息。例如： 执行phptrace -p 1234时，扩展创建对应的tracelog文件/tmp/phptrace.trace.1234。
+
 目前tracelog默认大小为50M，可以通过php.ini的配置选项phptrace.logsize来调整，但是不能小于50M。因为tracelog被设计为一个环形队列，扩展写该队列，如果写到文件尾部，可以从文件开始继续写，命令行工具读该队列。当扩展瞬间写太快时，如果该tracelog文件太小，命令行工具读的位置会被写覆盖，导致命令行工具的退出。
 
 ##### 数据格式
-tracelog作为中间文件，是具有一定格式的二进制文件，这样的设计使得任何工具只要可以识别phptrace的tracelog文件格式，就可以利用由模块提供的PHP函数调用信息，可以对这些信息抽样，进一步分析PHP调用的性能(类似xhprof)， 也可以进行简单的统计，得出每个函数的调用次数和耗时（类似strace -c），甚至还可以集成到已有系统中，比如入侵检测系统，实时识别PHP是否有危险调用，或SQL注入。
+tracelog作为数据共享文件，存有PHP调用的所有元数据，被设计为具有一定格式的二进制文件。这样设计的优势是任何人都可以写程序去识别和分析tracelog文件，利用该文件中的PHP函数调用信息，按照自己的需求做进一步的分析。比如可以对这些信息抽样，进一步分析和统计PHP调用的性能（如：xhprof）； 也可以进行个性化的展示，比如FlameGraph；甚至集成到已有系统中，做为入侵检测系统的一部分，识别PHP代码是否有危险调用（如：SQL注入）。
 
-tracelog是所有PHP调用的元数据，至于如何利用这些数据，则需要大家去自由发挥，只要遵循tracelog数据
-格式，任何工具都可以利用这些数据做更高层面的分析和使用。为了降低大家的使用门槛，我们计划日后开源
-libphptrace库，以避免用户自己写代码去直接解析tracelog。
-
-目前大体的数据格式如下：
+目前，一个tracelog文件主要分三大部分：header, records, tailer。大体的数据格式如下图所示：
 
 [[phptrace_protocol.png]]
 
-一个tracelog主要文件header, records, tailer三部分，header包含magic number： `0x6563617274706870`
-用来识别文件格式， version 协议版本， flag 暂时保留， tailer包含magic number: `0x657461746f720000`
-用来识别tailer， filename 用来执行tracelog的下一个文件，目前filename仍然指向自己。
+* header包含magic number： `0x6563617274706870` 用来识别文件格式， version 协议版本， flag 暂时保留；
+* tailer包含magic number: `0x657461746f720000` 用来识别tailer， filename 用来执行tracelog的下一个文件，目前filename仍然指向自己；
+* records则记录了具体的数据，目前有两种类型的record：调用信息，调用返回。record类型通过flag区分；
 
-records则记录了具体的数据，目前有两种类型的record：调用信息，调用返回。record类型通过flag区分。
-
-我们这里仅讨论实现的一些原理及方案的取舍，至于tracelog具体的格式，以后可以另写文章详细阐述，这里
+此处仅讨论实现的一些原理及方案的取舍，至于tracelog具体的格式，以后可以另写文章详细阐述，这里
 就不再展开了， 想一探究竟的同学可以参考[phptrace_protocol.c](https://github.com/Qihoo360/phptrace/blob/master/common/phptrace_protocol.c)
 
 ### 扩展实现
