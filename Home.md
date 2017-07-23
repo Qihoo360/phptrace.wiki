@@ -1,7 +1,7 @@
 # PHPTrace 介绍及使用指南
 
 **欢迎大家扫码加入微信群**
-![PHPTrace微信群](https://cloud.githubusercontent.com/assets/1442557/21586734/29a93066-d10f-11e6-83d1-63ef961a631f.png)
+![PHPTrace微信群](https://user-images.githubusercontent.com/1442557/28498055-3aa4eab0-6fc8-11e7-9492-15fb0178519e.png)
 
 ## 介绍
 phptrace 是一个追踪（trace）PHP执行流程的工具，你如果用过strace的话，则可能很容易想到phptrace到底实现了什么样的功能。
